@@ -1,0 +1,25 @@
+[project]
+name = "swarm-debugger"
+version = "0.1.0"
+description = "Visual error propagation debugger for multi-agent systems"
+authors = [
+    { name = "teslanacho", email = "128743539+BecerraIgnacio@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.0",
+    "pydantic>=2.14.4",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

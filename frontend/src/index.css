@@ -1,0 +1,14 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; font-size: 14px; background: #0b0f17; color: #e5e7eb; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { background: #1f2937; color: inherit; border: 1px solid #374151; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button:hover:not(:disabled) { background: #273449; }
+button:disabled { opacity: .4; cursor: default; }
+.muted { color: #9ca3af; }
+.app { display: flex; flex-direction: column; height: 100vh; }
+.topbar { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #1f2937; }
+.workspace { flex: 1; display: grid; grid-template-columns: 1fr 420px; min-height: 0; }
+.center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.center > :first-child { flex: 1; min-height: 0; }
+.side { border-left: 1px solid #1f2937; overflow: auto; display: flex; flex-direction: column; }
+.stub { padding: 12px; color: #6b7280; border: 1px dashed #374151; margin: 8px; }
