@@ -88,3 +88,29 @@ Expected analysis: fx tool_response = root (0.92 first appears there with no tai
 llm → analyst message → writer → reviewer detection all `propagated` (orange); competitor-note path and revenue path → `validated`/`unknown`;
 writer events that depend on the tainted analyst output but don't contain the values → `suspect` (yellow).
 Rollback on the fx tool_response with corrected 1.08 → counterfactual branch re-executes only the downstream events, review passes → root becomes `root_confirmed`.
+
+## Autonomous mode (autoheal) — v1.1
+
+Goal: no human anywhere in the loop. **detect → identify source → correct → continue.**
+
+- `POST /api/demo/start` body adds: `fault: "fx" | "revenue" | "calc" | null` (which fault to inject; `inject_error=false` ⇒ none; default `"fx"`),
+  `autoheal: bool = false`, `llm: "mock" | "claude" = "mock"`.
+- Faults (demo scenario): `fx` = fx.rate tool returns 0.92 instead of 1.08 · `revenue` = finance_db returns a wrong EUR revenue ·
+  `calc` = analyst's LLM step makes an arithmetic mistake (root is an `llm_response`, not a tool). Each must be detectable by the reviewer
+  with independent evidence, and its evidence must carry what is needed to propose a fix.
+- `backend/app/healing.py` owns the loop (`async def autoheal(...)`), generic over scenarios:
+  when a branch finishes with a detection: `analyze` → take root candidates by confidence → ask a **Corrector** for a corrected output →
+  create a counterfactual branch exactly like `POST /rollback` → wait for it → if its evaluation passes: attempt `healed`, root becomes
+  `root_confirmed`, `RunInfo.active_branch` = that branch (the system continues with it); else `failed` and try the next candidate
+  (max 3 attempts). Every step is published (`run` SSE message carries `heal`), nothing waits for a human.
+- **Corrector** protocol (`app/healing.py`):
+  ```python
+  class Corrector(Protocol):
+      async def correct(self, root: Event, detection: Event, events: list[Event]) -> tuple[Any, str] | None:
+          """Corrected output for `root` and a Spanish one-line explanation; None if it cannot propose one."""
+  ```
+  `EvidenceCorrector` (mock mode): asks the scenario (`scenario.correct(root, detection, events)`), which derives the fix from evidence the
+  evaluator gathered independently (e.g. the reference rate it fetched). It must NOT use `known_good`.
+  `ClaudeCorrector` (`app/llm_claude.py`, llm="claude"): asks a real LLM with the root event, its inputs, the detection's evidence.
+- `app/llm_claude.py`: `ClaudeCLILLM` implements the `LLM` adapter with `claude -p` (no API key on these machines), returning JSON the
+  scenario can use. Real-LLM runs are slow (seconds per call): `step_delay_ms` is irrelevant there.

@@ -190,6 +190,19 @@ class AgentMetrics(BaseModel):
     causal_impact: float = 0.0  # 0..1 share of contaminated events downstream of this agent's roots
 
 
+class HealAttempt(BaseModel):
+    """One autonomous correction attempt: detect -> pick root -> correct -> replay -> check."""
+
+    attempt: int  # 1-based
+    detection_event: str  # event where the failure was detected
+    root_event: str  # root-cause candidate being corrected
+    corrected_output: Any = None
+    source: str = ""  # who proposed the correction: "evidence" (scenario/evaluator data) | "llm"
+    explanation: str = ""  # Spanish, one or two sentences: why this correction
+    branch_id: str | None = None  # counterfactual branch running the correction
+    status: str = "running"  # running | healed | failed
+
+
 class RunInfo(BaseModel):
     run_id: str
     scenario: str
@@ -200,6 +213,10 @@ class RunInfo(BaseModel):
     description: str = ""  # 1-3 sentences: what the swarm is asked to do
     agent_roles: dict[str, str] = {}  # agent_id -> short role description (Spanish)
     injected_fault: str | None = None  # demo only: plain description of the fault injected, None if clean run
+    autoheal: bool = False  # autonomous mode: no human in the loop
+    llm: str = "mock"  # "mock" | "claude"
+    heal: list[HealAttempt] = []  # autonomous correction attempts, in order
+    active_branch: str = "main"  # branch whose result the system continues with (the healed one after autoheal)
 
 
 class RunSnapshot(BaseModel):

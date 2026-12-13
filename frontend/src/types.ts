@@ -74,6 +74,12 @@ export interface AgentMetrics {
 export interface RunInfo {
   run_id: string; scenario: string; status: 'running' | 'done'; agents: string[]; branches: BranchInfo[]
   title: string; description: string; agent_roles: Record<string, string>; injected_fault: string | null
+  autoheal: boolean; llm: 'mock' | 'claude'; heal: HealAttempt[]; active_branch: string
+}
+export interface HealAttempt {
+  attempt: number; detection_event: string; root_event: string; corrected_output: unknown
+  source: 'evidence' | 'llm' | string; explanation: string; branch_id: string | null
+  status: 'running' | 'healed' | 'failed'
 }
 export interface RunSnapshot { run: RunInfo; events: SwarmEvent[] }
 

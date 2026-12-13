@@ -16,7 +16,7 @@ const q = (params: Record<string, string | number | undefined>) =>
   new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])).toString()
 
 export const api = {
-  startDemo: (body: { inject_error?: boolean; step_delay_ms?: number } = {}) =>
+  startDemo: (body: { inject_error?: boolean; step_delay_ms?: number; fault?: string; autoheal?: boolean; llm?: 'mock' | 'claude' } = {}) =>
     req<RunInfo>('/demo/start', { method: 'POST', body: JSON.stringify(body) }),
   runs: () => req<RunInfo[]>('/runs'),
   run: (runId: string) => req<RunSnapshot>(`/runs/${runId}`),
