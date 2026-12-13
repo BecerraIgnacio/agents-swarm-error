@@ -78,6 +78,7 @@ class Event(BaseModel):
     error: ErrorEvidence | None = None
     reused_from: str | None = None  # counterfactual: copied (not re-executed) from this original event id
     intervention: Intervention | None = None
+    summary: str = ""  # one human-readable sentence (Spanish) of what happened, written by the scenario/agent
 
 
 class EventStatus(StrEnum):
@@ -195,6 +196,10 @@ class RunInfo(BaseModel):
     status: str = "running"  # running | done
     agents: list[str] = []
     branches: list[BranchInfo] = []
+    title: str = ""  # human title of the task the swarm is solving
+    description: str = ""  # 1-3 sentences: what the swarm is asked to do
+    agent_roles: dict[str, str] = {}  # agent_id -> short role description (Spanish)
+    injected_fault: str | None = None  # demo only: plain description of the fault injected, None if clean run
 
 
 class RunSnapshot(BaseModel):

@@ -7,8 +7,13 @@ button:disabled { opacity: .4; cursor: default; }
 .muted { color: #9ca3af; }
 .app { display: flex; flex-direction: column; height: 100vh; }
 .topbar { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #1f2937; }
-.workspace { flex: 1; display: grid; grid-template-columns: 1fr 420px; min-height: 0; }
+.workspace { flex: 1; display: grid; grid-template-columns: 320px 1fr 400px; min-height: 0; }
+.story { border-right: 1px solid #1f2937; overflow: auto; display: flex; flex-direction: column; min-height: 0; }
+.run-id { margin-left: auto; font-size: 12px; }
+.tabs { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid #1f2937; position: sticky; top: 0; background: #0b0f17; z-index: 1; }
+.tabs button.active { background: #2563eb; border-color: #2563eb; }
+.tab-body { flex: 1; overflow: auto; }
 .center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .center > :first-child { flex: 1; min-height: 0; }
-.side { border-left: 1px solid #1f2937; overflow: auto; display: flex; flex-direction: column; }
+.side { border-left: 1px solid #1f2937; overflow: auto; display: flex; flex-direction: column; min-height: 0; }
 .stub { padding: 12px; color: #6b7280; border: 1px dashed #374151; margin: 8px; }

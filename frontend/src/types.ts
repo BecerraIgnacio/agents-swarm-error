@@ -22,6 +22,7 @@ export interface SwarmEvent {
   tool: ToolInfo | null; checkpoint_id: string | null; eval: EvalResult | null
   tokens: Tokens | null; latency_ms: number | null; error: ErrorEvidence | null
   reused_from: string | null; intervention: Intervention | null
+  summary: string // human-readable sentence of what happened
 }
 
 export type EventStatus =
@@ -70,7 +71,10 @@ export interface AgentMetrics {
   recovery_cost_tokens: number; causal_impact: number
 }
 
-export interface RunInfo { run_id: string; scenario: string; status: 'running' | 'done'; agents: string[]; branches: BranchInfo[] }
+export interface RunInfo {
+  run_id: string; scenario: string; status: 'running' | 'done'; agents: string[]; branches: BranchInfo[]
+  title: string; description: string; agent_roles: Record<string, string>; injected_fault: string | null
+}
 export interface RunSnapshot { run: RunInfo; events: SwarmEvent[] }
 
 export const edgeId = (parent: string, child: string) => `${parent}->${child}`

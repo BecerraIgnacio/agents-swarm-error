@@ -23,6 +23,9 @@ export interface AppState {
   traceDepth: number // how many trace steps are revealed (progressive backward tracing)
   rollbackTarget: string | null // event id whose rollback preview is open
 
+  sideTab: 'event' | 'trace' | 'metrics' // right panel tab
+  showTechnical: boolean // graph: show bookkeeping events (checkpoints, message_received, memory reads)
+
   startDemo: (injectError?: boolean) => Promise<void>
   openRun: (runId: string) => Promise<void>
   set: (patch: Partial<AppState>) => void
@@ -35,6 +38,7 @@ export const useApp = create<AppState>((set, get) => ({
   viewBranch: 'main', compareBranch: null,
   cursor: null, cursorAnalysis: null, playing: false, speed: 2,
   selectedEventId: null, trace: null, traceDepth: 0, rollbackTarget: null,
+  sideTab: 'event', showTechnical: false,
 
   set: (patch) => set(patch),
 

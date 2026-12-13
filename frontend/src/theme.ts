@@ -28,3 +28,8 @@ export const EDGE_STYLE: Record<EdgeKind, { stroke: string; strokeDasharray?: st
   potential: { stroke: '#eab308', strokeDasharray: '6 4', strokeWidth: 1.5 },
   confirmed: { stroke: '#f97316', strokeWidth: 2.5 },
 }
+
+// Stable color per agent (lane header, node accent, narration). Status colors stay reserved for error states.
+const AGENT_PALETTE = ['#60a5fa', '#34d399', '#f472b6', '#fbbf24', '#a78bfa', '#22d3ee', '#fb7185', '#a3e635']
+export const agentColor = (agentId: string, agents: string[]) =>
+  AGENT_PALETTE[Math.max(0, agents.indexOf(agentId)) % AGENT_PALETTE.length]

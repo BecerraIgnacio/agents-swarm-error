@@ -105,7 +105,7 @@ export default function TracePanel() {
                   <span className="tp-badge" style={{ borderColor: color, color }}>{r.confirmed ? 'confirmada' : 'candidata'}</span>
                   <button
                     className="tp-rb"
-                    onClick={(e) => { e.stopPropagation(); set({ rollbackTarget: r.event_id }) }}
+                    onClick={(e) => { e.stopPropagation(); set({ rollbackTarget: r.event_id, sideTab: 'event' }) }}
                   >Rollback preview</button>
                 </div>
                 <div className="muted">{label(events[r.event_id], r.event_id)}</div>
