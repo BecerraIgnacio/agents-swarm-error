@@ -1,0 +1,56 @@
+.eg-root { position: relative; width: 100%; height: 100%; min-height: 200px; }
+.eg-root .react-flow { background: #0b0f17; }
+
+/* swimlanes */
+.eg-lane { width: 100%; height: 100%; border-bottom: 1px solid #1f2937; background: rgba(255,255,255,.015); }
+.react-flow__node-lane:nth-child(even) .eg-lane { background: rgba(255,255,255,.035); }
+.eg-lane-labels { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.eg-lane-name { position: absolute; left: 0; display: flex; align-items: center; padding: 0 8px; font-size: 11px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: .04em; background: linear-gradient(90deg, #0b0f17 60%, transparent); }
+.react-flow__node-lane { pointer-events: none; }
+
+/* event nodes: --c is the status color */
+.eg-node {
+  width: 120px; height: 44px; padding: 4px 6px; border-radius: 6px; cursor: pointer;
+  border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 18%, #111827);
+  color: #e5e7eb; font-size: 11px; line-height: 1.25; position: relative;
+  transition: opacity .2s, box-shadow .2s, background .2s, border-color .2s;
+}
+.eg-node .react-flow__handle { opacity: 0; }
+.eg-type { font-weight: 700; white-space: nowrap; }
+.eg-key { color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, monospace; font-size: 10px; }
+.eg-mark { color: #fff; font-weight: 700; }
+.eg-fail { color: #fca5a5; }
+
+.eg-pending { border-color: #4b5563; background: #111827; color: #6b7280; }
+.eg-pending .eg-key { color: #6b7280; }
+.eg-root_candidate { border: 4px double var(--c); background: color-mix(in srgb, var(--c) 12%, #111827); animation: eg-pulse 1.4s ease-in-out infinite; }
+.eg-root_confirmed { background: var(--c); border-color: #fecaca; box-shadow: 0 0 0 2px var(--c); }
+.eg-root_confirmed .eg-key { color: #fee2e2; }
+.eg-invalidated { border-style: dashed; opacity: .75; }
+@keyframes eg-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 35%, transparent); } }
+
+.eg-selected { outline: 2px solid #f9fafb; outline-offset: 3px; }
+.eg-traced { box-shadow: 0 0 10px 2px #38bdf8; }
+.eg-front { box-shadow: 0 0 16px 5px #38bdf8; outline: 2px solid #38bdf8; outline-offset: 2px; }
+.eg-dim { opacity: .25; }
+
+.eg-diff { position: absolute; top: -9px; right: -6px; padding: 0 4px; border-radius: 4px; font-size: 9px; font-weight: 700; text-transform: uppercase; background: #374151; color: #e5e7eb; }
+.eg-diff-reused { background: #374151; }
+.eg-diff-changed { background: #a855f7; }
+.eg-diff-reexecuted { background: #0ea5e9; }
+.eg-diff-only_original, .eg-diff-only_counterfactual { background: #78350f; }
+
+/* edges */
+.react-flow__edge.eg-edge-dim { opacity: .15; }
+.react-flow__edge.eg-edge-traced path { filter: drop-shadow(0 0 4px #38bdf8); }
+.react-flow__edge.eg-edge-traced.eg-edge-causal path.react-flow__edge-path { stroke: #38bdf8 !important; }
+
+/* legend */
+.eg-legend { background: rgba(17,24,39,.92); border: 1px solid #1f2937; border-radius: 6px; padding: 6px 8px; font-size: 11px; color: #d1d5db; }
+.eg-legend hr { border: 0; border-top: 1px solid #1f2937; margin: 4px 0; }
+.eg-legend-row { display: flex; align-items: center; gap: 6px; line-height: 1.6; }
+.eg-swatch { width: 14px; height: 10px; border-radius: 2px; border: 2px solid var(--c, #9ca3af); background: color-mix(in srgb, var(--c, #9ca3af) 25%, transparent); animation: none; box-shadow: none; }
+.eg-swatch.eg-root_confirmed { background: var(--c); }
+.eg-empty { color: #6b7280; }
+
+.eg-compact .react-flow__controls { transform: scale(.85); transform-origin: bottom left; }
