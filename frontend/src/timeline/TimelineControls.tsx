@@ -20,7 +20,8 @@ const cursorIndex = (evs: SwarmEvent[], cursor: number | null) =>
 
 const goTo = (e: SwarmEvent | undefined) => e && useApp.getState().set({ cursor: e.seq, selectedEventId: e.id })
 
-const goToId = (id: string | undefined) => goTo(id ? useApp.getState().events[id] : undefined)
+// Error/root are diagnoses of the whole run: show them selected in the final state, not as of their seq (before detection).
+const focus = (id: string | undefined) => id && useApp.getState().set({ cursor: null, playing: false, selectedEventId: id })
 
 const step = (delta: number) => {
   const evs = viewEvents()
@@ -112,8 +113,8 @@ export default function TimelineControls() {
         <span className="tl-sep" />
         <button onClick={() => jumpCheckpoint(-1)} disabled={none}>◀ Checkpoint</button>
         <button onClick={() => jumpCheckpoint(1)} disabled={none}>Checkpoint ▶</button>
-        <button onClick={() => goToId(live?.detections[0])} disabled={!live?.detections.length}>Ir al error</button>
-        <button onClick={() => goToId(live?.root_causes[0]?.event_id)} disabled={!live?.root_causes.length}>Ir a causa raíz</button>
+        <button onClick={() => focus(live?.detections[0])} disabled={!live?.detections.length}>Ir al error</button>
+        <button onClick={() => focus(live?.root_causes[0]?.event_id)} disabled={!live?.root_causes.length}>Ir a causa raíz</button>
         <span className="tl-sep" />
         <button className={cursor == null ? 'tl-live on' : 'tl-live'} onClick={() => set({ cursor: null, playing: false })}>● Live</button>
         <span className="tl-info muted">

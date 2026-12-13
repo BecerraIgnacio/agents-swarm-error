@@ -22,7 +22,7 @@ function Preview({ target }: { target: string }) {
   const branch = event?.branch_id ?? viewBranch
 
   const [preview, setPreview] = useState<RollbackPreview | null>(null)
-  const [output, setOutput] = useState(() => (event?.output === undefined ? '' : JSON.stringify(event.output, null, 2)))
+  const [output, setOutput] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -61,7 +61,7 @@ function Preview({ target }: { target: string }) {
   }
 
   const p = preview
-  const pct = p ? Math.round(p.estimated_savings_pct * 100) : 0
+  const pct = p ? Math.round(p.estimated_savings_pct) : 0
   return (
     <div className="panel">
       <h3>Rollback preview</h3>
@@ -94,7 +94,7 @@ function Preview({ target }: { target: string }) {
         </>
       )}
       <Section title="Output corregido (JSON)">
-        <textarea rows={6} value={output} onChange={(ev) => setOutput(ev.target.value)} placeholder="vacío = el runtime usa su valor conocido" />
+        <textarea rows={6} value={output} onChange={(ev) => setOutput(ev.target.value)} placeholder={`vacío = el runtime usa su valor correcto conocido\n\noutput actual:\n${JSON.stringify(event?.output, null, 2)}`} />
         <input type="text" value={note} onChange={(ev) => setNote(ev.target.value)} placeholder="Nota (opcional)" />
       </Section>
       {error && <div className="error-box">{error}</div>}

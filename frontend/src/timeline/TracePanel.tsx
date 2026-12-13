@@ -28,8 +28,8 @@ export default function TracePanel() {
   const detections = analyses[viewBranch]?.detections ?? []
   const selected = selectedEventId ? events[selectedEventId] : undefined
   const selectedInView = selected?.branch_id === viewBranch ? selected : undefined
-  // Default origin is the detection; an explicitly selected event overrides it.
-  const fromId = selectedInView?.id ?? detections[0]
+  // Trace starts where a failure was detected; a selected event with error evidence overrides the default detection.
+  const fromId = selectedInView?.error ? selectedInView.id : detections[0]
   const canTrace = !!fromId && (!!selectedInView?.error || detections.length > 0)
 
   const startTrace = async () => {

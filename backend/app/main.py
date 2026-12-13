@@ -153,6 +153,8 @@ async def rollback(run_id: str, req: RollbackRequest, branch: str = "main") -> B
         corrected = SCENARIOS[state.info.scenario].known_good(target.key)
     if corrected is None:
         raise HTTPException(400, f"no known-good value for {target.key}; send corrected_output")
+    if corrected == target.output:
+        raise HTTPException(400, "corrected_output is identical to the original output; nothing to replay")
 
     new_branch = store.add_branch(run_id, branch, target.id, target.key)
     rt = Runtime(run_id, new_branch.branch_id, emit=store.add_event, step_delay_ms=_delays.get(run_id, 0),
@@ -164,7 +166,12 @@ async def rollback(run_id: str, req: RollbackRequest, branch: str = "main") -> B
 @app.get("/api/runs/{run_id}/compare")
 def get_compare(run_id: str, counterfactual: str, original: str = "main") -> Comparison:
     state = _run(run_id)
-    return analysis.compare(_branch_events(state, original), _branch_events(state, counterfactual))
+    c = analysis.compare(_branch_events(state, original), _branch_events(state, counterfactual))
+    # The scenario's return value is the real final result; the event-based guess is only a fallback while running.
+    finals = {b.branch_id: b.final_output for b in state.info.branches}
+    c.final_original = finals.get(original) or c.final_original
+    c.final_counterfactual = finals.get(counterfactual) or c.final_counterfactual
+    return c
 
 
 @app.get("/api/runs/{run_id}/metrics")

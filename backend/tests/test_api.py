@@ -169,3 +169,11 @@ def test_analysis_endpoints(client):
     m = client.get(f"/api/runs/{run_id}/metrics").json()
     assert {x["agent_id"] for x in m} >= {"researcher"}
 
+
+
+def test_rollback_rejects_noop_correction(client):
+    run_id = start(client)
+    snap = wait_done(client, run_id)
+    fx = next(e for e in snap["events"] if e["key"] == "researcher:fx")
+    r = client.post(f"/api/runs/{run_id}/rollback", json={"event_id": fx["id"], "corrected_output": fx["output"]})
+    assert r.status_code == 400
