@@ -1,0 +1,36 @@
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; flex: none; }
+
+.si { padding: 10px 12px; border-bottom: 1px solid #1f2937; font-size: 13px; line-height: 1.45; flex: none; }
+.si h3 { margin: 0; font-size: 14px; display: inline; }
+.si summary { cursor: pointer; }
+.si p { margin: 6px 0; }
+.si-agents { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 3px; }
+.si-agents li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.si-fault { margin-top: 8px; padding: 6px 8px; border-left: 3px solid #a855f7; background: #a855f71a; border-radius: 4px; }
+
+.nr { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.nr h3 { margin: 0; padding: 10px 12px 6px; font-size: 14px; }
+.nr-list { flex: 1; overflow: auto; padding: 0 8px 12px; }
+.nr-group { margin-top: 8px; }
+.nr-agent { display: flex; align-items: center; font-size: 12px; padding: 0 4px 2px; }
+.nr-ev { display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left; font-size: 12.5px; line-height: 1.35;
+  background: none; border: none; border-left: 3px solid transparent; border-radius: 0; padding: 3px 8px; margin-left: 4px; }
+.nr-ev:hover:not(:disabled) { background: #111827; }
+.nr-ev.on { background: #1e3a5f; outline: 1px solid #3b82f6; }
+.nr-ev.reused { opacity: .6; }
+.nr-flag { font-size: 11px; }
+
+.db { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #1f2937; background: #111827; font-size: 13.5px; }
+.db p { margin: 2px 0; }
+.db-text { flex: 1; }
+.db.bad { background: #ef44441a; border-bottom-color: #ef444466; }
+.db.ok { background: #22c55e1a; border-bottom-color: #22c55e66; }
+.db.fix { background: #a855f71a; border-bottom-color: #a855f766; }
+.db-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 45%; }
+
+.gs { display: flex; gap: 2px; list-style: none; margin: 0 0 0 12px; padding: 0; }
+.gs button { border-color: transparent; background: none; font-size: 12.5px; padding: 3px 8px; color: #9ca3af; }
+.gs button:disabled { opacity: .5; }
+.gs button.done { color: #22c55e; }
+.gs button.cur { color: #fff; border-color: #2563eb; background: #2563eb33; }
+.gs-n { display: inline-block; min-width: 1em; font-weight: 600; }
