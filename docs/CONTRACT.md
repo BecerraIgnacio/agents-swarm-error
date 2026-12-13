@@ -8,7 +8,7 @@ Types: `backend/app/models.py` ⇄ `frontend/src/types.ts` (keep 1:1, snake_case
 ```
 backend/   FastAPI + uv.   app/models.py (contract) · app/analysis.py (pure analysis) · app/runtime.py (agent runtime + replay)
            app/scenarios/demo.py (deterministic demo) · app/store.py (in-memory run store + pub/sub) · app/main.py (HTTP + SSE)
-frontend/  React + TS + Vite + pnpm. @xyflow/react, elkjs, zustand.
+frontend/  React + TS + Vite + pnpm. @xyflow/react, zustand. Layout propio por columnas (ver src/graph/layout.ts).
            src/types.ts · src/api.ts · src/store.ts (shared, owned by lead) · src/graph/* · src/timeline/* · src/panels/*
 ```
 
