@@ -73,6 +73,17 @@ def _spawn(coro) -> None:
     task.add_done_callback(_tasks.discard)
 
 
+def _scenario_context(scenario, params: dict[str, Any]) -> dict[str, Any]:
+    """Narration fields for RunInfo. Every one is optional in a scenario module, so new scenarios can define their own."""
+    fault = getattr(scenario, "injected_fault", None)
+    return {
+        "title": getattr(scenario, "TITLE", "") or getattr(scenario, "TASK", ""),
+        "description": getattr(scenario, "DESCRIPTION", ""),
+        "agent_roles": dict(getattr(scenario, "AGENT_ROLES", {})),
+        "injected_fault": fault(**params) if callable(fault) else fault,
+    }
+
+
 async def _execute(state: RunState, rt: Runtime, params: dict[str, Any]) -> None:
     scenario = SCENARIOS[state.info.scenario]
     try:
@@ -96,9 +107,10 @@ def health() -> dict:
 async def demo_start(body: DemoStart | None = None) -> RunInfo:
     body = body or DemoStart()
     scenario = SCENARIOS["demo"]
-    state = store.create_run(scenario.NAME, scenario.AGENTS)
+    params = {"inject_error": body.inject_error}
+    state = store.create_run(scenario.NAME, scenario.AGENTS, **_scenario_context(scenario, params))
     run_id = state.info.run_id
-    _params[run_id] = {"inject_error": body.inject_error}
+    _params[run_id] = params
     _delays[run_id] = max(0, body.step_delay_ms)
     rt = Runtime(run_id, "main", emit=store.add_event, step_delay_ms=_delays[run_id])
     _spawn(_execute(state, rt, _params[run_id]))

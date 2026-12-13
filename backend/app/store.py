@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from dataclasses import dataclass, field
+from typing import Any
 
 from app import analysis
 from app.models import Analysis, BranchInfo, Event, EventType, RunInfo
@@ -39,10 +40,11 @@ class Store:
 
     # ---- runs / branches -----------------------------------------------------
 
-    def create_run(self, scenario: str, agents: list[str]) -> RunState:
+    def create_run(self, scenario: str, agents: list[str], **context: Any) -> RunState:
+        """`context`: optional RunInfo narration fields (title, description, agent_roles, injected_fault)."""
         run_id = f"run-{uuid.uuid4().hex[:8]}"
         state = RunState(RunInfo(run_id=run_id, scenario=scenario, agents=agents,
-                                 branches=[BranchInfo(branch_id="main")]))
+                                 branches=[BranchInfo(branch_id="main")], **context))
         self.runs[run_id] = state
         return state
 
