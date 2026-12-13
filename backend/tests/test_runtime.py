@@ -132,3 +132,51 @@ def test_step_delay_only_for_executed_events():
     executed = sum(1 for e in cf.events if e.reused_from is None)
     assert executed < len(cf.events)
     assert elapsed < 0.02 * len(cf.events)
+
+
+def test_every_event_has_summary_main_and_counterfactual():
+    orig, _ = run_demo()
+    assert all(e.summary.strip() for e in orig.events)
+    ev = by_key(orig.events)
+    assert ev["researcher:fx"].summary == "La herramienta fx.rate devuelve 0.92 USD por EUR"
+    assert "120 M EUR × 0.92 = 110.4 M USD" in ev["analyst:convert"].summary
+    assert "esperaba 129.6, encontró 110.4 → falla" in ev["reviewer:review"].summary
+    # narration before the detection never judges the value
+    for e in orig.events[: ev["reviewer:review"].seq]:
+        assert not any(w in e.summary.lower() for w in ("incorrect", "erróne", "error", "mal ")), e.summary
+
+    cf, _ = run_demo("cf-1", original=orig.events, override={"researcher:fx": 1.08}, note="tasa del BCE")
+    assert all(e.summary.strip() for e in cf.events)
+    cfk = by_key(cf.events)
+    for e in cf.events:
+        if e.reused_from:
+            assert e.summary == ev[e.key].summary
+    assert "0.92 → 1.08" in cfk["researcher:fx"].summary and "tasa del BCE" in cfk["researcher:fx"].summary
+    assert "129.6 M USD" in cfk["analyst:convert"].summary
+    assert "aprueba" in cfk["reviewer:review"].summary
+
+
+def test_default_summaries():
+    async def scenario(rt):
+        a = await rt.tool("researcher", "t", "fx.rate", {"base": "EUR", "quote": "USD"}, lambda args: 1.0, [])
+        b = await rt.send("analyst", "writer", "m", {"x": 1}, [a.id])
+        await rt.llm("writer", "l", "hola", [b.id], mock=lambda: "ok")
+        await rt.memory_write("writer", "w", "k", 3, [])
+        await rt.memory_read("writer", "r", "k", [])
+        await rt.checkpoint("writer", "c", {}, [])
+        await rt.tool("writer", "bad", "x", {}, lambda args: 1, [], summary=lambda out: out["missing"])
+
+    rt = Runtime("r")
+    asyncio.run(scenario(rt))
+    s = {e.key: e.summary for e in rt.events}
+    assert all(s.values())
+    assert s["t.call"].startswith("Researcher llama a la herramienta fx.rate")
+    assert s["m.sent"].startswith("Analyst le envía un mensaje a Writer")
+    assert s["m.received"] == "Writer recibe el mensaje de Analyst"
+    assert s["bad"].startswith("La herramienta x le responde a Writer")  # broken summary falls back
+
+
+def test_scenario_narration():
+    assert demo.TITLE and demo.DESCRIPTION
+    assert set(demo.AGENT_ROLES) == set(demo.AGENTS) and all(demo.AGENT_ROLES.values())
+    assert "0.92" in demo.injected_fault(True) and demo.injected_fault(False) is None

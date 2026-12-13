@@ -64,11 +64,17 @@ def test_demo_run_and_snapshot(client):
     errors = [e for e in main if e["error"]]
     assert errors[0]["error"]["observed"] == 110.4 and errors[0]["error"]["taint_values"] == [0.92]
     assert run_id in [r["run_id"] for r in client.get("/api/runs").json()]
+    run = snap["run"]
+    assert run["title"] and run["description"]
+    assert set(run["agent_roles"]) == set(run["agents"]) and all(run["agent_roles"].values())
+    assert "fx.rate" in run["injected_fault"]
+    assert all(e["summary"] for e in main)
 
 
 def test_clean_demo(client):
     snap = wait_done(client, start(client, inject_error=False))
     assert not any(e["error"] for e in snap["events"])
+    assert snap["run"]["injected_fault"] is None and snap["run"]["title"]
 
 
 def test_not_found(client):
@@ -95,6 +101,8 @@ def test_rollback_flow(client):
     cf_fx = fx_event(snap2, bid)
     assert cf_fx["intervention"]["after"]["rate"] == 1.08  # known-good value when corrected_output is omitted
     assert any(e["reused_from"] for e in cf) and any(not e["reused_from"] for e in cf)
+    assert all(e["summary"] for e in cf)
+    assert "0.92 → 1.08" in cf_fx["summary"]
     # original branch unchanged
     assert [e for e in snap2["events"] if e["branch_id"] == "main"] == [e for e in snap["events"] if e["branch_id"] == "main"]
 
