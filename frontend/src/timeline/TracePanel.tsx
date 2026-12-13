@@ -8,12 +8,14 @@ import './timeline.css'
 
 const STEP_MS = 700
 
-const label = (e: SwarmEvent | undefined, id: string) => (e ? `${e.agent_id} · ${e.type} · ${e.key}` : id)
+const label = (e: SwarmEvent | undefined, id: string) => (e ? `${e.agent_id}: ${e.summary || `${e.type} · ${e.key}`}` : id)
+const ON_ERROR_PATH = new Set(['propagated', 'root_candidate', 'root_confirmed'])
 
 export default function TracePanel() {
   const { run, events, analyses, viewBranch, selectedEventId, trace, traceDepth, set } = useApp()
   const [animating, setAnimating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [onlyErrorPath, setOnlyErrorPath] = useState(true)
 
   const total = trace?.steps.length ?? 0
   const running = animating && traceDepth < total
@@ -44,6 +46,9 @@ export default function TracePanel() {
   }
 
   const select = (id: string) => set({ selectedEventId: id })
+  const statusOf = (id: string) => analyses[viewBranch]?.events[id]?.status
+  // The full BFS reaches every ancestor; by default show only the events the error actually travelled through.
+  const visible = (ids: string[]) => (onlyErrorPath ? ids.filter((id) => ON_ERROR_PATH.has(statusOf(id) ?? '')) : ids)
 
   return (
     <div className="tp">
@@ -68,31 +73,10 @@ export default function TracePanel() {
             <button onClick={() => { setAnimating(false); set({ traceDepth: Math.min(1, total) }) }}>Reset</button>
             <span className="muted">paso {traceDepth} / {total}</span>
           </div>
-
-          <ol className="tp-steps">
-            {trace.steps.slice(0, traceDepth).map((s, i) => {
-              const prev = trace.steps[i - 1]
-              const prevAgents = new Set(prev?.event_ids.map((id) => events[id]?.agent_id))
-              const prevSessions = new Set(prev?.event_ids.map((id) => events[id]?.session_id))
-              const here = s.event_ids.map((id) => events[id]).filter(Boolean)
-              const newAgents = [...new Set(here.map((e) => e.agent_id))].filter((a) => !prevAgents.has(a))
-              const crossesSession = here.some((e) => !prevSessions.has(e.session_id))
-              return (
-                <li key={s.depth}>
-                  <div className="muted">
-                    profundidad {s.depth}
-                    {prev && newAgents.length > 0 && <span className="tp-cross"> ↳ cruza a {newAgents.join(', ')}</span>}
-                    {prev && !newAgents.length && crossesSession && <span className="tp-cross"> ↳ cruza de sesión</span>}
-                  </div>
-                  {s.event_ids.map((id) => (
-                    <button key={id} className={id === selectedEventId ? 'tp-ev on' : 'tp-ev'} onClick={() => select(id)}>
-                      {label(events[id], id)}
-                    </button>
-                  ))}
-                </li>
-              )
-            })}
-          </ol>
+          <label className="tp-filter muted">
+            <input type="checkbox" checked={onlyErrorPath} onChange={(e) => setOnlyErrorPath(e.target.checked)} />
+            Solo el camino del error (ocultar dependencias limpias)
+          </label>
 
           <h4>Hipótesis de causa raíz</h4>
           {!trace.root_causes.length && <p className="muted">Sin hipótesis para este recorrido.</p>}
@@ -117,6 +101,35 @@ export default function TracePanel() {
               </div>
             )
           })}
+          <h4>Recorrido hacia atrás</h4>
+          <ol className="tp-steps">
+            {trace.steps.slice(0, traceDepth).map((s, i) => {
+              const prev = trace.steps[i - 1]
+              const prevAgents = new Set(prev?.event_ids.map((id) => events[id]?.agent_id))
+              const prevSessions = new Set(prev?.event_ids.map((id) => events[id]?.session_id))
+              const ids = visible(s.event_ids)
+              if (!ids.length) return null
+              const here = ids.map((id) => events[id]).filter(Boolean)
+              const newAgents = [...new Set(here.map((e) => e.agent_id))].filter((a) => !prevAgents.has(a))
+              const crossesSession = here.some((e) => !prevSessions.has(e.session_id))
+              return (
+                <li key={s.depth}>
+                  <div className="muted">
+                    profundidad {s.depth}
+                    {prev && newAgents.length > 0 && <span className="tp-cross"> ↳ cruza a {newAgents.join(', ')}</span>}
+                    {prev && !newAgents.length && crossesSession && <span className="tp-cross"> ↳ cruza de sesión</span>}
+                  </div>
+                  {ids.map((id) => (
+                    <button key={id} className={id === selectedEventId ? 'tp-ev on' : 'tp-ev'} onClick={() => select(id)}>
+                      <span className="tp-dot" style={{ background: STATUS_COLOR[statusOf(id) ?? 'unknown'] }} />
+                      {label(events[id], id)}
+                    </button>
+                  ))}
+                </li>
+              )
+            })}
+          </ol>
+
         </>
       )}
     </div>

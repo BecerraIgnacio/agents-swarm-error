@@ -69,7 +69,7 @@ export function EventLink({ id }: { id: string }) {
   const set = useApp((s) => s.set)
   return (
     <button className="link" onClick={() => set({ selectedEventId: id })} title={id}>
-      {e ? `#${e.seq} ${e.agent_id} · ${e.type}` : id}
+      {e ? `#${e.seq} ${e.agent_id}: ${e.summary || e.type}` : id}
     </button>
   )
 }

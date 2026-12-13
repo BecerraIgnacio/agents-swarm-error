@@ -29,3 +29,6 @@
 .tp-conf { position: relative; height: 14px; background: #1f2937; border-radius: 3px; overflow: hidden; }
 .tp-conf > div { height: 100%; }
 .tp-conf > span { position: absolute; right: 4px; top: 0; font-size: 11px; line-height: 14px; }
+
+.tp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.tp-filter { display: flex; gap: 6px; align-items: center; margin: 6px 0; font-size: 12px; }
