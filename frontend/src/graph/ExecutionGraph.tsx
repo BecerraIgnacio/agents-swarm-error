@@ -1,7 +1,7 @@
 // Swimlane execution graph (React Flow). Owned by worker fe-graph.
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
-  Background, Controls, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvider, useReactFlow,
+  Background, Controls, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewport,
   type Edge, type NodeMouseHandler, type NodeTypes,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
@@ -118,14 +118,31 @@ function Graph({ branch, isView, analysis: analysisProp, diff, compact }: Execut
 
   const rf = useReactFlow()
 
-  // Fit once when the first events arrive; afterwards live appends only grow to the right.
-  const fitted = useRef(false)
+  // Initial view: all lanes fill the height, starting at the left. Not fitView: with ~100 sequential
+  // events fitting the width makes nodes unreadable; the fit button in Controls gives the overview.
+  const box = useRef<HTMLDivElement>(null)
+  const placed = useRef(false)
+  const [ready, setReady] = useState(false) // viewport calls before onInit are dropped
   useEffect(() => {
-    if (fitted.current || !events.length) return
-    fitted.current = true
-    const t = setTimeout(() => rf.fitView({ padding: 0.1, maxZoom: 1 }), 50)
-    return () => clearTimeout(t)
-  }, [events.length, rf])
+    if (!ready || placed.current || !layout.lanes.length || !box.current) return
+    placed.current = true
+    const zoom = Math.min(1, Math.max(0.4, (box.current.clientHeight - 40) / (layout.lanes.length * LANE_H)))
+    rf.setViewport({ x: LABEL_W * zoom, y: 20, zoom })
+  }, [ready, layout.lanes.length, rf])
+
+  // Live follow: if the previous last column was on screen, keep the newest one on screen too.
+  const lastCols = useRef(0)
+  useEffect(() => {
+    const prev = lastCols.current
+    lastCols.current = layout.cols
+    if (!box.current || prev === 0 || layout.cols <= prev) return
+    const { x, y, zoom } = rf.getViewport()
+    const w = box.current.clientWidth
+    const right = (w - x) / zoom
+    if (prev * COL_W <= right + COL_W && layout.cols * COL_W > right) {
+      rf.setViewport({ x: w - layout.cols * COL_W * zoom - 40, y, zoom }, { duration: 300 })
+    }
+  }, [layout.cols, rf])
 
   // Center when the selection changes from outside (timeline "jump to root", trace panel); clicks set `centered` first.
   const centered = useRef<string | null>(null)
@@ -144,14 +161,15 @@ function Graph({ branch, isView, analysis: analysisProp, diff, compact }: Execut
   }
 
   return (
-    <div className={`eg-root${compact ? ' eg-compact' : ''}`}>
+    <div ref={box} className={`eg-root${compact ? ' eg-compact' : ''}`}>
       <ReactFlow
-        nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodeClick={onNodeClick}
+        nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodeClick={onNodeClick} onInit={() => setReady(true)}
         nodesDraggable={false} nodesConnectable={false} elementsSelectable={false}
         minZoom={0.1} maxZoom={2} forceColorMode="dark" proOptions={{ hideAttribution: true }}
       >
         <Background gap={24} size={1} color="#1f2937" />
         <Controls showInteractive={false} />
+        <LaneLabels lanes={layout.lanes} />
         {!events.length && <Panel position="top-center" className="eg-empty">Sin eventos en «{branch}»</Panel>}
         {!compact && (
           <>
@@ -181,6 +199,18 @@ function Graph({ branch, isView, analysis: analysisProp, diff, compact }: Execut
           </>
         )}
       </ReactFlow>
+    </div>
+  )
+}
+
+// Agent names stay pinned to the left edge while panning horizontally; they follow vertical pan/zoom.
+function LaneLabels({ lanes }: { lanes: string[] }) {
+  const { y, zoom } = useViewport()
+  return (
+    <div className="eg-lane-labels">
+      {lanes.map((agent, i) => (
+        <div key={agent} className="eg-lane-name" style={{ top: y + i * LANE_H * zoom, height: LANE_H * zoom }}>{agent}</div>
+      ))}
     </div>
   )
 }

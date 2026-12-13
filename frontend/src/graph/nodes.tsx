@@ -55,6 +55,6 @@ export const EventNodeView = memo(function EventNodeView({ data }: NodeProps<Eve
   )
 })
 
-export const LaneNodeView = memo(function LaneNodeView({ data }: NodeProps<LaneNode>) {
-  return <div className="eg-lane"><span className="eg-lane-name">{data.agent}</span></div>
+export const LaneNodeView = memo(function LaneNodeView() {
+  return <div className="eg-lane" />
 })
