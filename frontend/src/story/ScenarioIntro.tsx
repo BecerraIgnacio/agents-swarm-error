@@ -13,7 +13,7 @@ export default function ScenarioIntro() {
         <h3>¿Qué es esto?</h3>
         <p>Un equipo de agentes de IA resuelve una tarea pasándose datos entre sí. Si uno se equivoca, el error viaja y aparece más adelante, lejos de donde nació.</p>
         <p>Esta herramienta graba todo lo que hacen y rastrea el error hacia atrás hasta su origen, para corregirlo sin repetir todo el trabajo.</p>
-        <p><b>Tocá “Demo con error”</b> arriba para ver un caso, o “Demo sin error” para ver una corrida sana.</p>
+        <p>Elegí arriba qué falla inyectar y tocá <b>Ejecutar</b>. Con <b>Autopiloto</b> el sistema detecta el error, encuentra la fuente, la corrige y sigue solo; sin él, investigás vos paso a paso.</p>
       </div>
     )
   }

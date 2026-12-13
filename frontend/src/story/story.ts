@@ -81,3 +81,16 @@ export async function startTrace(st: Story) {
 export const previewRollback = (st: Story) => st.root && set({ rollbackTarget: st.root.id, sideTab: 'event' })
 
 export const compare = (st: Story) => st.cf && set({ compareBranch: st.cf.branch_id })
+
+/** Autopilot (run.autoheal): where the detect → identify → correct → continue loop is, from `run.heal`. */
+export function deriveHeal(s: AppState) {
+  const heal = s.run?.heal ?? []
+  const last = heal[heal.length - 1] ?? null
+  const healed = heal.find((h) => h.status === 'healed') ?? null
+  // shortcut: "gave up" = run idle with only failed attempts; may flash between attempts if the backend idles there.
+  const gaveUp = !healed && !!heal.length && s.run?.status === 'done' && heal.every((h) => h.status === 'failed')
+  return { heal, last, healed, gaveUp }
+}
+
+export const viewBranch = (branch: string) =>
+  set({ viewBranch: branch, compareBranch: null, cursor: null, cursorAnalysis: null })

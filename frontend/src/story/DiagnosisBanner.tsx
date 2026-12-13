@@ -6,7 +6,7 @@ import './story.css'
 export default function DiagnosisBanner() {
   const state = useApp()
   if (!state.run) {
-    return <div className="db">Elegí una demo arriba para ver cómo trabaja un equipo de agentes y cómo se rastrea un error hasta su origen.</div>
+    return <div className="db">Elegí una falla y tocá Ejecutar arriba para ver cómo trabaja un equipo de agentes y cómo se rastrea un error hasta su origen.</div>
   }
   const st = deriveStory(state)
   const { detection, root, rootCause, cf } = st

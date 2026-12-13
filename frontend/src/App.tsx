@@ -1,4 +1,3 @@
-import ExecutionGraph from './graph/ExecutionGraph'
 import TimelineControls from './timeline/TimelineControls'
 import TracePanel from './timeline/TracePanel'
 import Inspector from './panels/Inspector'
@@ -9,7 +8,10 @@ import ScenarioIntro from './story/ScenarioIntro'
 import Narration from './story/Narration'
 import DiagnosisBanner from './story/DiagnosisBanner'
 import GuideStepper from './story/GuideStepper'
+import RunControls from './story/RunControls'
+import { AutopilotBanner, AutopilotStepper } from './story/Autopilot'
 import { useApp } from './store'
+import BranchGraph from './story/BranchGraph'
 
 const TABS = [
   ['event', 'Evento'],
@@ -18,24 +20,23 @@ const TABS = [
 ] as const
 
 export default function App() {
-  const { run, startDemo, compareBranch, rollbackTarget, sideTab, set } = useApp()
+  const { run, compareBranch, rollbackTarget, sideTab, set } = useApp()
   return (
     <div className="app">
       <header className="topbar">
         <strong>Swarm Debugger</strong>
-        <button onClick={() => startDemo(true)}>Demo con error</button>
-        <button onClick={() => startDemo(false)}>Demo sin error</button>
-        <GuideStepper />
+        <RunControls />
+        {run?.autoheal ? <AutopilotStepper /> : <GuideStepper />}
         <span className="muted run-id">{run ? `${run.run_id} · ${run.status}` : ''}</span>
       </header>
-      <DiagnosisBanner />
+      {run?.autoheal ? <AutopilotBanner /> : <DiagnosisBanner />}
       <main className="workspace">
         <aside className="story">
           <ScenarioIntro />
           <Narration />
         </aside>
         <section className="center">
-          {compareBranch ? <CounterfactualView /> : <ExecutionGraph />}
+          {compareBranch ? <CounterfactualView /> : <BranchGraph />}
           <TimelineControls />
         </section>
         <aside className="side">
