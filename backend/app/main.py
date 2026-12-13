@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from app import analysis
+from app import analysis, healing
 from app.models import (
     AgentMetrics,
     Analysis,
@@ -31,10 +31,6 @@ log = logging.getLogger(__name__)
 
 app = FastAPI(title="Swarm Debugger")
 store = Store()
-_tasks: set[asyncio.Task] = set()  # keep references so background runs are not garbage-collected
-# Scenario params and delay of each run, so counterfactual branches replay with the same ones.
-_params: dict[str, dict[str, Any]] = {}
-_delays: dict[str, int] = {}
 
 KEEPALIVE_S = 15.0
 
@@ -42,6 +38,9 @@ KEEPALIVE_S = 15.0
 class DemoStart(BaseModel):
     inject_error: bool = True
     step_delay_ms: int = 400
+    fault: Literal["fx", "revenue", "calc"] | None = "fx"  # ignored when inject_error is false
+    autoheal: bool = False
+    llm: Literal["mock", "claude"] = "mock"
 
 
 # ---- helpers -------------------------------------------------------------------
@@ -67,12 +66,6 @@ def _event(events: list[Event], event_id: str) -> Event:
     return ev
 
 
-def _spawn(coro) -> None:
-    task = asyncio.create_task(coro)
-    _tasks.add(task)
-    task.add_done_callback(_tasks.discard)
-
-
 def _scenario_context(scenario, params: dict[str, Any]) -> dict[str, Any]:
     """Narration fields for RunInfo. Every one is optional in a scenario module, so new scenarios can define their own."""
     fault = getattr(scenario, "injected_fault", None)
@@ -84,15 +77,15 @@ def _scenario_context(scenario, params: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def _execute(state: RunState, rt: Runtime, params: dict[str, Any]) -> None:
-    scenario = SCENARIOS[state.info.scenario]
-    try:
-        final = await scenario.run(rt, **params)
-    except Exception:
-        log.exception("scenario failed run=%s branch=%s", rt.run_id, rt.branch_id)
-        store.finish_branch(rt.run_id, rt.branch_id, "failed")
-    else:
-        store.finish_branch(rt.run_id, rt.branch_id, "done", final)
+def _llm_and_corrector(kind: str, scenario):
+    """(LLM adapter, corrector) for the run. The Claude adapter is imported lazily: it is optional."""
+    if kind == "claude":
+        try:
+            from app.llm_claude import ClaudeCLILLM, ClaudeCorrector
+        except ImportError as exc:
+            raise HTTPException(400, f"llm='claude' no está disponible (app.llm_claude no se pudo importar: {exc})")
+        return ClaudeCLILLM(), ClaudeCorrector()
+    return None, healing.EvidenceCorrector(scenario)
 
 
 # ---- endpoints -----------------------------------------------------------------
@@ -107,13 +100,15 @@ def health() -> dict:
 async def demo_start(body: DemoStart | None = None) -> RunInfo:
     body = body or DemoStart()
     scenario = SCENARIOS["demo"]
-    params = {"inject_error": body.inject_error}
-    state = store.create_run(scenario.NAME, scenario.AGENTS, **_scenario_context(scenario, params))
-    run_id = state.info.run_id
-    _params[run_id] = params
-    _delays[run_id] = max(0, body.step_delay_ms)
-    rt = Runtime(run_id, "main", emit=store.add_event, step_delay_ms=_delays[run_id])
-    _spawn(_execute(state, rt, _params[run_id]))
+    llm, corrector = _llm_and_corrector(body.llm, scenario)
+    params = {"inject_error": body.inject_error, "fault": body.fault}
+    state = store.create_run(scenario.NAME, scenario.AGENTS, autoheal=body.autoheal, llm=body.llm,
+                             **_scenario_context(scenario, params))
+    state.params, state.step_delay_ms, state.llm = params, max(0, body.step_delay_ms), llm
+    # Set before main starts so the run never looks "done" between main finishing and the first heal branch.
+    state.healing = body.autoheal
+    rt = Runtime(state.info.run_id, "main", llm=llm, emit=store.add_event, step_delay_ms=state.step_delay_ms)
+    healing.spawn(healing.run_and_heal(store, state, rt, corrector if body.autoheal else None))
     return state.info
 
 
@@ -168,10 +163,7 @@ async def rollback(run_id: str, req: RollbackRequest, branch: str = "main") -> B
     if corrected == target.output:
         raise HTTPException(400, "corrected_output is identical to the original output; nothing to replay")
 
-    new_branch = store.add_branch(run_id, branch, target.id, target.key)
-    rt = Runtime(run_id, new_branch.branch_id, emit=store.add_event, step_delay_ms=_delays.get(run_id, 0),
-                 original=events, override={target.key: corrected}, note=req.note)
-    _spawn(_execute(state, rt, _params.get(run_id, {})))
+    new_branch, _ = healing.fork(store, state, branch, target, corrected, req.note)
     return new_branch
 
 

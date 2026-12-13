@@ -23,6 +23,11 @@ class RunState:
     events: list[Event] = field(default_factory=list)
     overrides: dict[str, str] = field(default_factory=dict)  # counterfactual branch_id -> intervened key
     subscribers: set[asyncio.Queue[Message]] = field(default_factory=set)
+    # How branches of this run execute, so counterfactuals replay with the same scenario params, delay and LLM.
+    params: dict[str, Any] = field(default_factory=dict)
+    step_delay_ms: int = 0
+    llm: Any = None  # runtime.LLM; None -> MockLLM
+    healing: bool = False  # autoheal loop pending/active: the run is not done even if no branch is running
 
     def branch(self, branch_id: str) -> BranchInfo | None:
         return next((b for b in self.info.branches if b.branch_id == branch_id), None)
@@ -73,10 +78,19 @@ class Store:
             self._publish_analysis(state, branch.parent_branch)
 
     def _sync_run_status(self, state: RunState) -> None:
-        status = "running" if any(b.status == "running" for b in state.info.branches) else "done"
+        running = state.healing or any(b.status == "running" for b in state.info.branches)
+        status = "running" if running else "done"
         if status != state.info.status:
             state.info.status = status
             self._publish(state, "run", state.info)
+
+    def set_healing(self, state: RunState, healing: bool) -> None:
+        state.healing = healing
+        self._sync_run_status(state)
+
+    def publish_run(self, state: RunState) -> None:
+        """Publish RunInfo after an in-place change (heal attempts, active_branch)."""
+        self._publish(state, "run", state.info)
 
     # ---- events ----------------------------------------------------------------
 
