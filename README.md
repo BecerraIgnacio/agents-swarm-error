@@ -25,6 +25,28 @@ sin tocar la ejecución original.
 |---|---|---|
 | ![](docs/img/origen.png) | ![](docs/img/rastreo.png) | ![](docs/img/contrafactual.png) |
 
+## Modo autónomo (v1.1)
+
+Con **Autopiloto** el sistema cierra el ciclo solo, sin una persona en ninguna parte del flujo:
+**detectar → identificar la fuente → corregir → seguir**. Al fallar una evaluación, rastrea la causa raíz, un corrector propone el valor
+correcto a partir de la evidencia que juntó el evaluador (o le pregunta a Claude), re-ejecuta solo la rama afectada y, si la evaluación pasa,
+el sistema sigue con la rama curada. Hasta 3 intentos, probando el siguiente candidato si uno falla.
+
+Pruebas reales (`scripts/autoheal_check.py`, backend corriendo):
+
+| Falla inyectada | LLM | Resultado |
+|---|---|---|
+| fx.rate devuelve 0.92 | simulado | curada al 1er intento |
+| finance_db devuelve 95 M EUR | simulado | curada al 1er intento |
+| el LLM del analyst calcula mal | simulado | curada al 1er intento (raíz: `llm_response`) |
+| fx.rate devuelve 0.92 | Claude real (×2) | curada al 1er intento, ~24 s de punta a punta |
+| finance_db devuelve 95 M EUR | Claude real (×2) | curada al 1er intento, ~22 s |
+
+```sh
+python3 scripts/autoheal_check.py mock fx,revenue,calc
+python3 scripts/autoheal_check.py claude fx,revenue   # usa el CLI `claude -p`
+```
+
 ## Cómo funciona
 
 1. Un runtime registra cada acción de los agentes como `Event` con sus dependencias causales (`parents`).
@@ -50,4 +72,5 @@ Tests: `cd backend && uv run pytest -q`. Arquitectura, API y semántica: [`docs/
 ## Limitaciones conocidas
 
 - Las corridas viven en memoria: se pierden al reiniciar el backend.
-- El escenario demo usa un LLM simulado; la integración con LLMs reales está preparada pero no hecha.
+- Con Claude real los agentes usan el CLI `claude -p` (modelo haiku); cada llamada tarda segundos.
+- La falla `calc` solo se puede inyectar con el LLM simulado.
