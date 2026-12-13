@@ -27,9 +27,12 @@ export interface AppState {
   showTechnical: boolean // graph: show bookkeeping events (checkpoints, message_received, memory reads)
 
   startDemo: (injectError?: boolean) => Promise<void>
+  startRun: (opts: RunOptions) => Promise<void>
   openRun: (runId: string) => Promise<void>
   set: (patch: Partial<AppState>) => void
 }
+
+export interface RunOptions { fault: string | null; autoheal: boolean; llm: 'mock' | 'claude' }
 
 let unsubscribe: (() => void) | null = null
 
@@ -47,6 +50,11 @@ export const useApp = create<AppState>((set, get) => ({
     await get().openRun(run.run_id)
   },
 
+  startRun: async ({ fault, autoheal, llm }) => {
+    const run = await api.startDemo({ inject_error: fault != null, fault: fault ?? undefined, autoheal, llm })
+    await get().openRun(run.run_id)
+  },
+
   openRun: async (runId) => {
     unsubscribe?.()
     set({
@@ -58,7 +66,10 @@ export const useApp = create<AppState>((set, get) => ({
       event: (e) => set((s) => ({ events: { ...s.events, [e.id]: e } })),
       analysis: (a) => set((s) => ({ analyses: { ...s.analyses, [a.branch_id]: a } })),
       branch: (b) => set((s) => ({ branches: { ...s.branches, [b.branch_id]: b } })),
-      run: (r) => set({ run: r }),
+      // Autopilot: when the system moves on to a healed branch, show it (the reader can still go back to main).
+      run: (r) => set((s) => (r.active_branch !== (s.run?.active_branch ?? 'main') && r.active_branch !== 'main'
+        ? { run: r, viewBranch: r.active_branch, compareBranch: null, cursor: null, cursorAnalysis: null }
+        : { run: r })),
     })
   },
 }))
