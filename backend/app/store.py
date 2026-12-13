@@ -106,23 +106,14 @@ class Store:
         return frozenset(e.key for e in state.events if e.branch_id in children and e.reused_from is None)
 
     def analyze(self, state: RunState, branch_id: str, upto_seq: int | None = None) -> Analysis:
-        """May raise NotImplementedError while app.analysis is not implemented."""
         return analysis.analyze(state.branch_events(branch_id), upto_seq=upto_seq,
                                 confirmed_keys=self.confirmed_keys(state, branch_id),
                                 reexecuted_keys=self.reexecuted_keys(state, branch_id))
 
-    def _try_analyze(self, state: RunState, branch_id: str) -> Analysis | None:
-        try:
-            return self.analyze(state, branch_id)
-        except NotImplementedError:
-            return None
-
     def _publish_analysis(self, state: RunState, branch_id: str) -> None:
         if not state.subscribers:
             return  # nobody listening; subscribe() computes a fresh one anyway
-        result = self._try_analyze(state, branch_id)
-        if result is not None:
-            self._publish(state, "analysis", result)
+        self._publish(state, "analysis", self.analyze(state, branch_id))
 
     # ---- pub/sub ---------------------------------------------------------------
 
@@ -138,9 +129,7 @@ class Store:
         history += [("branch", b.model_dump_json()) for b in state.info.branches]
         history += [("event", e.model_dump_json()) for e in state.events]
         for b in state.info.branches:
-            result = self._try_analyze(state, b.branch_id)
-            if result is not None:
-                history.append(("analysis", result.model_dump_json()))
+            history.append(("analysis", self.analyze(state, b.branch_id).model_dump_json()))
         q: asyncio.Queue[Message] = asyncio.Queue()
         state.subscribers.add(q)
         return history, q

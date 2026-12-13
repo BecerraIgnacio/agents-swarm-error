@@ -67,13 +67,6 @@ def _event(events: list[Event], event_id: str) -> Event:
     return ev
 
 
-def _analysis_call(fn, *args, **kwargs):
-    try:
-        return fn(*args, **kwargs)
-    except NotImplementedError:
-        raise HTTPException(501, "analysis not implemented yet")
-
-
 def _spawn(coro) -> None:
     task = asyncio.create_task(coro)
     _tasks.add(task)
@@ -127,21 +120,21 @@ def get_run(run_id: str) -> RunSnapshot:
 def get_analysis(run_id: str, branch: str = "main", upto_seq: int | None = None) -> Analysis:
     state = _run(run_id)
     _branch_events(state, branch)
-    return _analysis_call(store.analyze, state, branch, upto_seq)
+    return store.analyze(state, branch, upto_seq)
 
 
 @app.get("/api/runs/{run_id}/trace")
 def get_trace(run_id: str, from_event: str, branch: str = "main") -> Trace:
     events = _branch_events(_run(run_id), branch)
     _event(events, from_event)
-    return _analysis_call(analysis.backward_trace, events, from_event)
+    return analysis.backward_trace(events, from_event)
 
 
 @app.get("/api/runs/{run_id}/rollback/preview")
 def get_rollback_preview(run_id: str, event_id: str, branch: str = "main") -> RollbackPreview:
     events = _branch_events(_run(run_id), branch)
     _event(events, event_id)
-    return _analysis_call(analysis.rollback_preview, events, event_id)
+    return analysis.rollback_preview(events, event_id)
 
 
 @app.post("/api/runs/{run_id}/rollback")
@@ -171,14 +164,14 @@ async def rollback(run_id: str, req: RollbackRequest, branch: str = "main") -> B
 @app.get("/api/runs/{run_id}/compare")
 def get_compare(run_id: str, counterfactual: str, original: str = "main") -> Comparison:
     state = _run(run_id)
-    return _analysis_call(analysis.compare, _branch_events(state, original), _branch_events(state, counterfactual))
+    return analysis.compare(_branch_events(state, original), _branch_events(state, counterfactual))
 
 
 @app.get("/api/runs/{run_id}/metrics")
 def get_metrics(run_id: str) -> list[AgentMetrics]:
     state = _run(run_id)
     branches = {b.branch_id: state.branch_events(b.branch_id) for b in state.info.branches if b.branch_id != "main"}
-    return _analysis_call(analysis.agent_metrics, state.branch_events("main"), branches)
+    return analysis.agent_metrics(state.branch_events("main"), branches)
 
 
 @app.get("/api/runs/{run_id}/stream")

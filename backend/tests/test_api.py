@@ -12,17 +12,6 @@ from app.scenarios import demo
 from app.store import Store
 
 
-def _analysis_ready() -> bool:
-    try:
-        analysis.analyze([])
-    except NotImplementedError:
-        return False
-    except Exception:
-        pass
-    return True
-
-
-needs_analysis = pytest.mark.skipif(not _analysis_ready(), reason="app.analysis not implemented yet")
 
 
 @pytest.fixture(scope="module")
@@ -124,8 +113,7 @@ def test_sse_replays_history(client):
     assert msgs[0][0] == "run" and msgs[0][1]["run_id"] == run_id
     assert [m[1]["id"] for m in msgs if m[0] == "event"] == [e["id"] for e in snap["events"]]
     assert any(m[0] == "branch" for m in msgs)
-    if _analysis_ready():
-        assert any(m[0] == "analysis" for m in msgs)
+    assert any(m[0] == "analysis" for m in msgs)
 
 
 def test_store_pubsub_live():
@@ -153,7 +141,6 @@ def test_store_pubsub_live():
     assert ("run" in [n for n, _ in msgs[-2:]]) and json.loads(msgs[-1][1])["status"] == "done"
 
 
-@needs_analysis
 def test_analysis_endpoints(client):
     run_id = start(client)
     snap = wait_done(client, run_id)
@@ -182,10 +169,3 @@ def test_analysis_endpoints(client):
     m = client.get(f"/api/runs/{run_id}/metrics").json()
     assert {x["agent_id"] for x in m} >= {"researcher"}
 
-
-def test_analysis_endpoints_501_until_implemented(client):
-    if _analysis_ready():
-        pytest.skip("analysis implemented")
-    run_id = start(client)
-    wait_done(client, run_id)
-    assert client.get(f"/api/runs/{run_id}/analysis").status_code == 501
