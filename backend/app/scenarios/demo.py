@@ -228,10 +228,10 @@ async def run(rt: Runtime, inject_error: bool = True) -> dict[str, Any]:
         if passed:
             return out, EvalResult(passed=True, score=1.0, detail="revenue_usd matches the reference"), None
         out["implied_rate"] = implied_rate
-        return out, EvalResult(passed=False, score=0.0, detail="revenue_usd does not match the reference"), ErrorEvidence(
+        return out, EvalResult(passed=False, score=0.0, detail="revenue_usd no coincide con la referencia"), ErrorEvidence(
             kind="wrong_value", field="revenue_usd", expected=expected, observed=observed, taint_values=[implied_rate],
-            message=f"revenue_usd={observed} but {rev_eur} M EUR x reference rate {ref_rate} = {expected}; "
-                    f"implied rate {implied_rate} looks wrong")
+            message=f"el informe dice {observed} M USD, pero {rev_eur} M EUR × tasa de referencia {ref_rate} = {expected} M USD; "
+                    f"la tasa usada ({implied_rate}) parece incorrecta")
 
     def review_summary(out: dict[str, Any]) -> str:
         if out["verdict"] == "pass":
