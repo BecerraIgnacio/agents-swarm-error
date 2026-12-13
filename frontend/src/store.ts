@@ -14,6 +14,7 @@ export interface AppState {
 
   // time travel: show the viewed branch as of this seq (null = live / latest)
   cursor: number | null
+  cursorAnalysis: Analysis | null // analysis of viewBranch with upto_seq = cursor (null when live)
   playing: boolean
   speed: number // events per second during playback
 
@@ -32,7 +33,7 @@ let unsubscribe: (() => void) | null = null
 export const useApp = create<AppState>((set, get) => ({
   run: null, events: {}, analyses: {}, branches: {},
   viewBranch: 'main', compareBranch: null,
-  cursor: null, playing: false, speed: 2,
+  cursor: null, cursorAnalysis: null, playing: false, speed: 2,
   selectedEventId: null, trace: null, traceDepth: 0, rollbackTarget: null,
 
   set: (patch) => set(patch),
@@ -46,7 +47,7 @@ export const useApp = create<AppState>((set, get) => ({
     unsubscribe?.()
     set({
       run: null, events: {}, analyses: {}, branches: {}, viewBranch: 'main', compareBranch: null,
-      cursor: null, playing: false, selectedEventId: null, trace: null, traceDepth: 0, rollbackTarget: null,
+      cursor: null, cursorAnalysis: null, playing: false, selectedEventId: null, trace: null, traceDepth: 0, rollbackTarget: null,
     })
     // The stream replays history first, so it alone is enough to converge.
     unsubscribe = subscribe(runId, {

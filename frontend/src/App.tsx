@@ -1,5 +1,6 @@
 import ExecutionGraph from './graph/ExecutionGraph'
 import TimelineControls from './timeline/TimelineControls'
+import TracePanel from './timeline/TracePanel'
 import Inspector from './panels/Inspector'
 import RollbackPreviewPanel from './panels/RollbackPreviewPanel'
 import CounterfactualView from './panels/CounterfactualView'
@@ -23,6 +24,7 @@ export default function App() {
         </section>
         <aside className="side">
           {rollbackTarget ? <RollbackPreviewPanel /> : <Inspector />}
+          <TracePanel />
           <MetricsPanel />
         </aside>
       </main>
