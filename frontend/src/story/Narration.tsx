@@ -59,7 +59,7 @@ export default function Narration() {
             {g.map((e) => {
               const st = statusOf(e)
               const flag = e.error ? 'detectó el error' : st && FLAG[st]
-              const color = e.error ? STATUS_COLOR.root_candidate : st && STATUS_COLOR[st]
+              const color = e.error ? 'var(--bloom)' : st && STATUS_COLOR[st]
               return (
                 <button
                   key={e.id}
@@ -69,8 +69,8 @@ export default function Narration() {
                   onClick={() => set({ selectedEventId: e.id, sideTab: 'event', rollbackTarget: null })}
                 >
                   <span>{eventText(e)}</span>
-                  {flag && <span className="nr-flag" style={{ color }}>● {flag}</span>}
-                  {e.reused_from && <span className="nr-flag muted">↺ reutilizado</span>}
+                  {flag && <span className="pill" style={{ color }}><i />{flag}</span>}
+                  {e.reused_from && <span className="pill muted"><i />reutilizado</span>}
                 </button>
               )
             })}

@@ -25,13 +25,13 @@ export default function DiagnosisBanner() {
         {!cf ? (
           <>
             <p>
-              ⚠ <b>{detection.agent_id}</b> detectó un problema: {err.message}
+              <b>{detection.agent_id}</b> detectó un problema: {err.message}
               {hasValues && <> (esperado <b>{fmt(err.expected)}</b>, obtenido <b>{fmt(err.observed)}</b>)</>}.
             </p>
             {root && rootCause && (
               <p>
                 El rastreo apunta al paso <b>«{eventText(root)}»</b> ({root.agent_id}, confianza {Math.round(rootCause.confidence * 100)}%).
-                {st.chain.length > 1 && <> El error pasó por {st.chain.join(' → ')}</>}
+                {st.chain.length > 1 && <> El error se expandió por {st.chain.join(' → ')}</>}
                 {st.affected > 0 && <> y afectó {st.affected} eventos</>}
                 {st.suspects > 0 && <>; {st.suspects} más podrían estar afectados</>}.
               </p>

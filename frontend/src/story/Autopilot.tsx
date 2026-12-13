@@ -2,6 +2,7 @@
 import { useApp } from '../store'
 import type { HealAttempt } from '../types'
 import { compare, deriveHeal, deriveStory, eventText, fmt, showDetection, viewBranch } from './story'
+import { Icon, type IconName } from './icons'
 import './story.css'
 
 const select = (id: string) => useApp.getState().set({ selectedEventId: id, sideTab: 'event', rollbackTarget: null })
@@ -11,22 +12,22 @@ export function AutopilotStepper() {
   const st = deriveStory(state)
   const { heal, last, healed, gaveUp } = deriveHeal(state)
   const steps = [
-    { label: 'Detectar', tip: 'Un evaluador encuentra un resultado que no cuadra.', done: !!st.detection, go: st.detection ? () => showDetection(st) : undefined },
-    { label: 'Identificar fuente', tip: 'Rastrea el error hacia atrás hasta el paso que lo originó.', done: !!last, go: last ? () => select(last.root_event) : undefined },
-    { label: heal.length > 1 ? `Corregir (intento ${heal.length})` : 'Corregir', tip: 'Propone un valor corregido y re-ejecuta solo lo afectado.', done: !!last?.branch_id, go: last?.branch_id ? () => viewBranch(last.branch_id!) : undefined },
-    { label: 'Seguir', tip: 'Si la evaluación pasa, el sistema continúa con la rama corregida.', done: !!healed, go: healed?.branch_id ? () => viewBranch(healed.branch_id!) : undefined },
+    { icon: 'detect' as IconName, label: 'Detectar', tip: 'Un evaluador encuentra un resultado que no cuadra.', done: !!st.detection, go: st.detection ? () => showDetection(st) : undefined },
+    { icon: 'origin' as IconName, label: 'Identificar origen', tip: 'Rastrea el error hacia atrás hasta el paso que lo originó.', done: !!last, go: last ? () => select(last.root_event) : undefined },
+    { icon: 'fix' as IconName, label: heal.length > 1 ? `Corregir (intento ${heal.length})` : 'Corregir', tip: 'Propone un valor corregido y re-ejecuta solo lo afectado.', done: !!last?.branch_id, go: last?.branch_id ? () => viewBranch(last.branch_id!) : undefined },
+    { icon: 'follow' as IconName, label: 'Seguir', tip: 'Si la evaluación pasa, el sistema continúa con la rama corregida.', done: !!healed, go: healed?.branch_id ? () => viewBranch(healed.branch_id!) : undefined },
   ]
   const clean = st.runDone && !st.detection
   const current = clean ? -1 : steps.findIndex((s) => !s.done)
   return (
     <ol className="gs">
-      <li className="gs-auto" title="Nadie toca nada: el sistema hace cada paso solo">🤖 Autopiloto · sin intervención humana</li>
+      <li className="gs-auto" title="Nadie toca nada: el sistema hace cada paso solo"><Icon name="auto" /> Autopiloto · sin intervención humana</li>
       {steps.map((s, i) => (
         <li key={i}>
           <button className={s.done ? 'done' : i === current ? (gaveUp ? 'fail' : 'cur') : ''} title={s.tip} disabled={!s.go} onClick={s.go}>
-            <span className="gs-n">{s.done ? '✓' : i === current && gaveUp ? '✗' : i + 1}</span> {s.label}
+            <span className="gs-ic"><Icon name={s.icon} /></span> {s.label}
           </button>
-          {i < steps.length - 1 && <span className="gs-arrow">→</span>}
+          {i < steps.length - 1 && <span className="gs-line" />}
         </li>
       ))}
     </ol>
@@ -41,24 +42,24 @@ export function AutopilotBanner() {
   if (!detection) {
     return st.runDone
       ? <div className="db ok">✓ La tarea terminó y todas las evaluaciones pasaron: el autopiloto no tuvo nada que corregir.</div>
-      : <div className="db">🤖 Autopiloto activo: los agentes trabajan y el sistema vigila cada resultado… {st.mainEvents.length} eventos.</div>
+      : <div className="db"><span className="pulse" /> Autopiloto activo: los agentes trabajan y el sistema vigila cada resultado… {st.mainEvents.length} eventos.</div>
   }
   const err = detection.error!
   const shown = state.viewBranch
   return (
     <div className={`db ${healed ? 'ok' : gaveUp ? 'bad' : 'fix'}`}>
       <div className="db-text">
-        <p>
-          <b>1 · Detectar:</b> {detection.agent_id} encontró un problema: {err.message}
-          {(err.expected != null || err.observed != null) && <> (esperado <b>{fmt(err.expected)}</b>, obtenido <b>{fmt(err.observed)}</b>)</>}.
+        <p className="ph">
+          <Icon name="detect" /><span><b>Detectar</b> · {detection.agent_id} encontró un problema: {err.message}
+          {(err.expected != null || err.observed != null) && <> (esperado <b>{fmt(err.expected)}</b>, obtenido <b>{fmt(err.observed)}</b>)</>}.</span>
         </p>
-        {!heal.length && <p className="muted">2 · Identificando la fuente del error…</p>}
+        {!heal.length && <p className="ph muted"><Icon name="origin" /><span>Siguiendo el error hacia atrás hasta su origen…</span></p>}
         {heal.map((h) => <Attempt key={h.attempt} h={h} many={heal.length > 1} />)}
-        <p>
-          {healed ? <><b>4 · Seguir:</b> el sistema siguió con la rama corregida <b>{healed.branch_id}</b>: <b>la evaluación pasa ✓</b>. Nadie tuvo que intervenir.</>
+        <p className="ph">
+          <Icon name="follow" /><span>{healed ? <><b>Seguir</b> · el sistema siguió con la rama corregida <b>{healed.branch_id}</b>: <b>la evaluación pasa ✓</b>. Nadie tuvo que intervenir.</>
             : gaveUp ? <><b>✗ No se pudo curar tras {heal.length} {heal.length === 1 ? 'intento' : 'intentos'}.</b> El error queda marcado para revisión.</>
             : last?.status === 'running' ? <span className="muted">Re-ejecutando con la corrección y volviendo a evaluar…</span>
-            : last ? <span className="muted">Probando el siguiente candidato…</span> : null}
+            : last ? <span className="muted">Probando el siguiente candidato…</span> : null}</span>
         </p>
       </div>
       <div className="db-actions">
@@ -76,13 +77,13 @@ function Attempt({ h, many }: { h: HealAttempt; many: boolean }) {
   return (
     <div className={`ap-try ${h.status}`}>
       {many && <span className="ap-n">Intento {h.attempt} · {status}</span>}
-      <p>
-        <b>2 · Fuente:</b> {root ? <button className="linkish" onClick={() => select(root.id)}>«{eventText(root)}»</button> : h.root_event}
-        {root && <> ({root.agent_id})</>}.
+      <p className="ph">
+        <Icon name="origin" /><span><b>Origen</b> · {root ? <button className="linkish" onClick={() => select(root.id)}>«{eventText(root)}»</button> : h.root_event}
+        {root && <> ({root.agent_id})</>}.</span>
       </p>
-      <p>
-        <b>3 · Corregir:</b> {h.explanation || 'se propuso un valor corregido'} → nuevo valor <b>{fmt(h.corrected_output)}</b>
-        <span className="muted"> ({h.source === 'llm' ? 'propuesto por el LLM' : 'según la evidencia del evaluador'})</span>.
+      <p className="ph">
+        <Icon name="fix" /><span><b>Corregir</b> · {h.explanation || 'se propuso un valor corregido'} → nuevo valor <b>{fmt(h.corrected_output)}</b>
+        <span className="muted"> ({h.source === 'llm' ? 'propuesto por el LLM' : 'según la evidencia del evaluador'})</span>.</span>
       </p>
     </div>
   )
@@ -105,7 +106,7 @@ export function BranchBar() {
   const reused = evs.filter((e) => e.reused_from).length
   return (
     <div className={`bb ${shown === active ? 'bb-healed' : ''}`} key={shown}>
-      {shown === active ? <>🤖 El sistema siguió con la <b>rama corregida {shown}</b></> : <>Mostrando la rama <b>{shown}</b></>}
+      {shown === active ? <><span className="dot" style={{ background: 'var(--moss)' }} />El sistema siguió con la <b>rama corregida {shown}</b></> : <>Mostrando la rama <b>{shown}</b></>}
       <span className="muted"> · {reused} reutilizados (atenuados) · {evs.length - reused} re-ejecutados</span>
       <button onClick={() => viewBranch('main')}>← Ver original</button>
     </div>

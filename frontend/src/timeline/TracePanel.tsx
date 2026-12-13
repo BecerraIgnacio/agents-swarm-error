@@ -86,7 +86,7 @@ export default function TracePanel() {
               <div key={r.event_id} className="tp-hyp" onClick={() => select(r.event_id)}>
                 <div className="tp-row">
                   <b>{r.agent_id}</b>
-                  <span className="tp-badge" style={{ borderColor: color, color }}>{r.confirmed ? 'confirmada' : 'candidata'}</span>
+                  <span className="badge" style={{ color }}>{r.confirmed ? 'confirmada' : 'candidata'}</span>
                   <button
                     className="tp-rb"
                     onClick={(e) => { e.stopPropagation(); set({ rollbackTarget: r.event_id, sideTab: 'event' }) }}

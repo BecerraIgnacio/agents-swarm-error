@@ -12,6 +12,7 @@ import RunControls from './story/RunControls'
 import { AutopilotBanner, AutopilotStepper } from './story/Autopilot'
 import { useApp } from './store'
 import BranchGraph from './story/BranchGraph'
+import { Logo } from './story/icons'
 
 const TABS = [
   ['event', 'Evento'],
@@ -23,15 +24,17 @@ export default function App() {
   const { run, compareBranch, rollbackTarget, sideTab, set } = useApp()
   return (
     <div className="app">
-      <header className="topbar">
-        <strong>Swarm Debugger</strong>
+      <header className="topbar glass">
+        <div className="brand"><Logo /><span>Hypha</span></div>
         <RunControls />
-        {run?.autoheal ? <AutopilotStepper /> : <GuideStepper />}
         <span className="muted run-id">{run ? `${run.run_id} · ${run.status}` : ''}</span>
       </header>
-      {run?.autoheal ? <AutopilotBanner /> : <DiagnosisBanner />}
+      <section className="storybar glass">
+        {run?.autoheal ? <AutopilotStepper /> : <GuideStepper />}
+        {run?.autoheal ? <AutopilotBanner /> : <DiagnosisBanner />}
+      </section>
       <main className="workspace">
-        <aside className="story">
+        <aside className="story glass">
           <ScenarioIntro />
           <Narration />
         </aside>
@@ -39,7 +42,7 @@ export default function App() {
           {compareBranch ? <CounterfactualView /> : <BranchGraph />}
           <TimelineControls />
         </section>
-        <aside className="side">
+        <aside className="side glass">
           <nav className="tabs">
             {TABS.map(([id, label]) => (
               <button key={id} className={sideTab === id ? 'active' : ''} onClick={() => set({ sideTab: id })}>{label}</button>

@@ -53,7 +53,7 @@ export default function MetricsPanel() {
                 <td className="num">{r.recovery_cost_events} ev / {r.recovery_cost_tokens} tok</td>
                 <td>
                   <div className="bar" title={`${Math.round(r.causal_impact * 100)}%`}>
-                    <div style={{ width: `${Math.round(r.causal_impact * 100)}%`, background: '#ef4444' }} />
+                    <div style={{ width: `${Math.round(r.causal_impact * 100)}%`, background: 'var(--bloom)' }} />
                   </div>
                   <span className="small">{Math.round(r.causal_impact * 100)}%</span>
                 </td>

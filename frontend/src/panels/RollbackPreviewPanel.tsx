@@ -85,9 +85,9 @@ function Preview({ target }: { target: string }) {
             <p>Re-ejecuciones: <strong>{p.reexecutions}</strong> de {p.full_restart_events} eventos</p>
             <div className="bars">
               <div className="muted small">Reinicio completo</div>
-              <div className="bar"><div style={{ width: '100%', background: '#6b7280' }} /></div>
+              <div className="bar"><div style={{ width: '100%', background: 'var(--ink-mute)' }} /></div>
               <div className="muted small">Rollback</div>
-              <div className="bar"><div style={{ width: `${p.full_restart_events ? (100 * p.reexecutions) / p.full_restart_events : 0}%`, background: '#a855f7' }} /></div>
+              <div className="bar"><div style={{ width: `${p.full_restart_events ? (100 * p.reexecutions) / p.full_restart_events : 0}%`, background: 'var(--moss)' }} /></div>
             </div>
             <p>Ahorro estimado frente a reinicio completo: <strong>{pct}%</strong> · {p.estimated_tokens_saved} tokens</p>
           </Section>

@@ -60,7 +60,7 @@ export function JsonDiff({ left, right, leftLabel, rightLabel }: { left: unknown
 }
 
 export function StatusBadge({ status }: { status: EventStatus }) {
-  return <span className="badge" style={{ background: STATUS_COLOR[status] }}>{STATUS_LABEL[status]}</span>
+  return <span className="badge" style={{ color: STATUS_COLOR[status] }}>{STATUS_LABEL[status]}</span>
 }
 
 /** Clickable reference to an event: selects it. */

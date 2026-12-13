@@ -102,7 +102,7 @@ export default function TimelineControls() {
   const none = !evs.length
 
   return (
-    <div className="tl">
+    <div className="tl glass">
       <div className="tl-buttons">
         <button onClick={() => step(-1)} disabled={none} title="Paso atrás (←)">⏮</button>
         <button onClick={togglePlay} disabled={none} title="Play/Pausa (espacio)">{playing ? '⏸' : '▶'}</button>
